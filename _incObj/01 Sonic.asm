@@ -1488,12 +1488,6 @@ Sonic_JumpAngle:
 ; ---------------------------------------------------------------------------
 
 Sonic_Floor:
-Sonic_ResetOnFloor:
-		btst	#2,spindash_flag(a0)
-		beq.s	.noinsta
-		bclr	#2,spindash_flag(a0)
-		clr.b	(v_shield).w
-.noinsta:
 		move.w	obVelX(a0),d1				; get current horizontal speed
 		move.w	obVelY(a0),d2				; get current vertical speed
 		jsr	(CalcAngle).l				; calculate arctan based on Sonic's current fall direction
@@ -1823,6 +1817,13 @@ Sonic_FloorRight:
 ; ---------------------------------------------------------------------------
 
 Sonic_ResetOnFloor:
+		btst	#2,spindash_flag(a0)
+		beq.s	.noinsta
+		bclr	#2,spindash_flag(a0)
+		clr.b	(v_shield).w
+.noinsta:
+
+
 		btst	#status_rolljumping_bit,obStatus(a0)	; is Sonic roll-jumping?
 		beq.s	.notrolljump				; if not, skip
 		nop						; unknown removed code
