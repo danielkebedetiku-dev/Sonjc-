@@ -1114,11 +1114,14 @@ Sonic_LevelBound:
 		blo.s	JumpTo_KillSonic			; if not, kill 		
 		else
 			cmpi.w	#id_SBZ_act2,(v_zone).w
-			bne.s	JumpTo_KillSonic
+			beq.s	.chkx
+			jmp	(KillSonic).l
+.chkx:
 			cmpi.w	#$2000,(v_player+obX).w
-			blo.s	JumpTo_KillSonic
-		endif
-
+			bhs.s	.dontkill
+			jmp	(KillSonic).l				
+.dontkill:
+		endif		
 		; Transition from SBZ2 to SBZ3
 		clr.b	(v_lastlamp).w				; clear lamppost counter
 		move.w	#1,(f_restart).w			; restart the level
