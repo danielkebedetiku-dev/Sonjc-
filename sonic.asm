@@ -1123,7 +1123,7 @@ LevSel_Credits:
 
 LevSel_Level_SS:
 		add.w	d0,d0					; double selected line for word-based indexing
-		move.w	LevSel_Ptrs(pc,d0.w),d0			; find relevant level pointer from table
+move.w	LevSel_Ptrs(d0.w),d0; find relevant level pointer from table
 		bmi.w	LevelSelect				; if it's an invalid entry, branch back to main loop
 		cmpi.w	#id_SS<<8,d0				; check if selected level Special Stage (0700 is used as dummy value)
 		bne.s	LevSel_Level				; if not, branch
