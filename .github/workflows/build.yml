@@ -1,0 +1,27 @@
+name: Build Sonic 1 ROM
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Hämta koden
+        uses: actions/checkout@v4
+
+      - name: Installera Lua
+        run: sudo apt-get update && sudo apt-get install -y lua5.3
+
+      - name: Ge körrättigheter till byggverktyg
+        run: chmod +x build_tools/Linux-x86_64/*
+
+      - name: Bygg ROM
+        run: lua5.3 build.lua
+
+      - name: Ladda upp färdig ROM
+        uses: actions/upload-artifact@v4
+        with:
+          name: sonic1-built-rom
+          path: s1built.bin
