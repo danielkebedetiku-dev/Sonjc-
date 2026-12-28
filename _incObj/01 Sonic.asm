@@ -2528,7 +2528,8 @@ Sonic_UpdatePeelout:
 		bclr	#1,spindash_flag(a0)
 		cmpi.w	#$600,spindash_count(a0)
 		bcs.s	.cancel
-		move.w	#$C00,obInertia(a0)
+		move.w	#$1000,obInertia(a0)
+		move.w	#$1000,(v_sonspeedmax).w
 		btst	#status_xflip_bit,obStatus(a0)
 		beq.s	.notleft
 		neg.w	obInertia(a0)
