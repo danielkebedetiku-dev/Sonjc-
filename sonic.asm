@@ -1143,8 +1143,7 @@ LevSel_Level_SS:
 LevSel_Level:
 		andi.w	#$3FFF,d0				; mask out invalid bits of level number
 		move.w	d0,(v_zone_act).w			; set new level number (zone and act)
-
-PlayLevel:
+PlayLevel: move.w  #id_SBZ_act1,(v_zone_act).w   ; Starta på Scrap Brain Zone Act 1
 		move.b	#id_Level,(v_gamemode).w		; set screen mode to $0C (level)
 		move.b	#3,(v_lives).w				; set lives to 3
 		moveq	#0,d0					; set d0 to 0
