@@ -314,18 +314,18 @@ Sonic_Water:
 ; ---------------------------------------------------------------------------
 
 ; Obj01_MdNormal:
-Sonic_MdNormal:	; While Sonic is on the ground and not rolling		
-bsr.w	Sonic_SpinDash
-bsr.w	Sonic_Peelout		
-bsr.w	Sonic_Jump				; check if we need to jump
-bsr.w	Sonic_SlopeResistWalk			; handle resistance from running up slopes
-bsr.w	Sonic_Move				; handle Sonic's left/right movement
-bsr.w	Sonic_Roll				; check if we need to roll
-bsr.w	Sonic_LevelBound			; make sure Sonic stays within level bounds and handle bottomless pits
-jsr	(SpeedToPos).l				; update Sonic's position based on his current velocitie
-bsr.w	Sonic_AnglePos				; update Sonic's current angle as he walks along the floor
-bsr.w	Sonic_SlopeRepel			; handle Sonic detaching from walls if not fast enough
-		rts
+Sonic_MdNormal: ; While Sonic is on the ground
+	bsr.w	Sonic_SpinDash
+	bsr.w	Sonic_Peelout
+	bsr.w	Sonic_Jump
+	bsr.w	Sonic_SlopeResistWalk
+	bsr.w	Sonic_Move
+	bsr.w	Sonic_Roll
+	bsr.w	Sonic_LevelBound
+	jsr	(SpeedToPos).l
+	bsr.w	Sonic_AnglePos
+	bsr.w	Sonic_SlopeRepel
+	rts
 ; ===========================================================================
 
 ; Obj01_MdJump:
