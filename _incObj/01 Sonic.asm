@@ -1111,13 +1111,13 @@ Sonic_LevelBound:
 		cmpi.w	#id_SBZ_act2,(v_zone_act).w		; is level SBZ2?
 		bne.s	JumpTo_KillSonic			; if not, kill Sonic
 		cmpi.w	#$2000,(v_player+obX).w			; is Sonic far enough into the level?
-		blo.s	JumpTo_KillSonic			; if not, kill Sonic
-	else
-		cmpi.w	#id_SBZ_act2,(v_zone_act).w		; is level SBZ2?
-		bne.w	KillSonic				; if not, kill Sonic
-		cmpi.w	#$2000,(v_player+obX).w			; is Sonic far enough into the level?
-		blo.w	KillSonic				; if not, kill Sonic
-	endif
+		blo.s	JumpTo_KillSonic			; if not, kill 		
+		else
+			cmpi.w	#id_SBZ_act2,(v_zone).w
+			bne.s	JumpTo_KillSonic
+			cmpi.w	#$2000,(v_player+obX).w
+			blo.s	JumpTo_KillSonic
+		endif
 
 		; Transition from SBZ2 to SBZ3
 		clr.b	(v_lastlamp).w				; clear lamppost counter
