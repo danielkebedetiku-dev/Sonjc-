@@ -314,20 +314,23 @@ Sonic_Water:
 ; ---------------------------------------------------------------------------
 
 ; Obj01_MdNormal:
-Sonic_MdNormal:	; While Sonic is on the ground and not rolling
-		bsr.w	Sonic_Jump				; check if we need to jump
-		bsr.w	Sonic_SlopeResistWalk			; handle resistance from running up slopes
-		bsr.w	Sonic_Move				; handle Sonic's left/right movement
-		bsr.w	Sonic_Roll				; check if we need to roll
-		bsr.w	Sonic_LevelBound			; make sure Sonic stays within level bounds and handle bottomless pits
-		jsr	(SpeedToPos).l				; update Sonic's position based on his current velocities
-		bsr.w	Sonic_AnglePos				; update Sonic's current angle as he walks along the floor
-		bsr.w	Sonic_SlopeRepel			; handle Sonic detaching from walls if not fast enough
+Sonic_MdNormal:	; While Sonic is on the ground and not rolling		
+bsr.w	Sonic_SpinDash
+bsr.w	Sonic_Peelout		
+bsr.w	Sonic_Jump				; check if we need to jump
+bsr.w	Sonic_SlopeResistWalk			; handle resistance from running up slopes
+bsr.w	Sonic_Move				; handle Sonic's left/right movement
+bsr.w	Sonic_Roll				; check if we need to roll
+bsr.w	Sonic_LevelBound			; make sure Sonic stays within level bounds and handle bottomless pits
+jsr	(SpeedToPos).l				; update Sonic's position based on his current velocitie
+bsr.w	Sonic_AnglePos				; update Sonic's current angle as he walks along the floor
+bsr.w	Sonic_SlopeRepel			; handle Sonic detaching from walls if not fast enough
 		rts
 ; ===========================================================================
 
 ; Obj01_MdJump:
-Sonic_MdJump:	; While Sonic is in the air but not rolling
+Sonic_MdJump:	; While Sonic is in the air but not air
+		bsr.w	Sonic_InstaShield
 		bsr.w	Sonic_JumpHeight			; handle Sonic's jump height based on whether the jump button is still held
 		bsr.w	Sonic_JumpDirection			; handle midair direction adjustments while jumping
 		bsr.w	Sonic_LevelBound			; make sure Sonic stays within level bounds and handle bottomless pits
@@ -1485,6 +1488,12 @@ Sonic_JumpAngle:
 ; ---------------------------------------------------------------------------
 
 Sonic_Floor:
+Sonic_ResetOnFloor:
+		btst	#2,spindash_flag(a0)
+		beq.s	.noinsta
+		bclr	#2,spindash_flag(a0)
+		clr.b	(v_shield).w
+.noinsta:
 		move.w	obVelX(a0),d1				; get current horizontal speed
 		move.w	obVelY(a0),d2				; get current vertical speed
 		jsr	(CalcAngle).l				; calculate arctan based on Sonic's current fall direction
@@ -2409,3 +2418,176 @@ Sonic_LoadGfx:
 		rts						; return
 ; End of function Sonic_LoadGfx
 ; ===========================================================================
+; Spin Dash, Super Peel-Out och Visuell Insta-Shield (Controller 1)
+; ===========================================================================
+
+Sonic_SpinDash:
+		btst	#0,spindash_flag(a0)
+		bne.s	Sonic_UpdateSpinDash
+		cmpi.b	#id_Duck,obAnim(a0)
+		bne.s	.return
+		move.b	(v_jpadpress1).w,d0
+		andi.b	#btnABC,d0
+		beq.w	.return
+		move.b	#id_Roll,obAnim(a0)
+		move.w	#sfx_Roll,d0
+		jsr	(QueueSound2).l
+		addq.l	#4,sp
+		bset	#0,spindash_flag(a0)
+		move.w	#0,spindash_count(a0)
+		bsr.w	Sonic_LevelBound
+		bsr.w	Sonic_AnglePos
+.return:
+		rts
+
+Sonic_UpdateSpinDash:
+		move.b	(v_jpadhold1).w,d0
+		btst	#bitDn,d0
+		bne.w	.charge
+
+		; Släpp Spin Dash
+		move.b	#$E,obHeight(a0)
+		move.b	#7,obWidth(a0)
+		move.b	#id_Roll,obAnim(a0)
+		addq.w	#5,obY(a0)
+		bclr	#0,spindash_flag(a0)
+		moveq	#0,d0
+		move.b	spindash_count(a0),d0
+		add.w	d0,d0
+		move.w	SpinDash_Speeds(pc,d0.w),obInertia(a0)
+		btst	#status_xflip_bit,obStatus(a0)
+		beq.s	.notleft
+		neg.w	obInertia(a0)
+.notleft:
+		bset	#2,obStatus(a0)
+		move.w	#sfx_Teleport,d0
+		jsr	(QueueSound2).l
+		bra.s	.end
+
+.charge:
+		tst.w	spindash_count(a0)
+		beq.s	.checkpress
+		move.w	spindash_count(a0),d0
+		lsr.w	#5,d0
+		sub.w	d0,spindash_count(a0)
+		bcc.s	.checkpress
+		move.w	#0,spindash_count(a0)
+
+.checkpress:
+		move.b	(v_jpadpress1).w,d0
+		andi.b	#btnABC,d0
+		beq.w	.end
+		move.w	#sfx_Roll,d0
+		jsr	(QueueSound2).l
+		addi.w	#$200,spindash_count(a0)
+		cmpi.w	#$800,spindash_count(a0)
+		bcs.s	.end
+		move.w	#$800,spindash_count(a0)
+
+.end:
+		addq.l	#4,sp
+		bsr.w	Sonic_LevelBound
+		bsr.w	Sonic_AnglePos
+		rts
+
+SpinDash_Speeds:
+		dc.w  $800, $880, $900, $980, $A00, $A80, $B00, $B80, $C00
+
+; ---------------------------------------------------------------------------
+; Super Peel-Out
+; ---------------------------------------------------------------------------
+Sonic_Peelout:
+		btst	#1,spindash_flag(a0)
+		bne.s	Sonic_UpdatePeelout
+		cmpi.b	#id_LookUp,obAnim(a0)
+		bne.s	.return
+		move.b	(v_jpadpress1).w,d0
+		andi.b	#btnABC,d0
+		beq.w	.return
+		move.b	#id_Run,obAnim(a0)
+		move.w	#0,spindash_count(a0)
+		move.w	#sfx_Roll,d0
+		jsr	(QueueSound2).l
+		addq.l	#4,sp
+		bset	#1,spindash_flag(a0)
+		bsr.w	Sonic_LevelBound
+		bsr.w	Sonic_AnglePos
+.return:
+		rts
+
+Sonic_UpdatePeelout:
+		move.b	(v_jpadhold1).w,d0
+		btst	#bitUp,d0
+		bne.w	.charge
+
+		; Släpp Peel-Out
+		bclr	#1,spindash_flag(a0)
+		cmpi.w	#$600,spindash_count(a0)
+		bcs.s	.cancel
+		move.w	#$C00,obInertia(a0)
+		btst	#status_xflip_bit,obStatus(a0)
+		beq.s	.notleft
+		neg.w	obInertia(a0)
+.notleft:
+		move.w	#sfx_Teleport,d0
+		jsr	(QueueSound2).l
+		bra.s	.end
+
+.cancel:
+		move.w	#0,obInertia(a0)
+		move.b	#id_Wait,obAnim(a0)
+
+.end:
+		addq.l	#4,sp
+		bsr.w	Sonic_LevelBound
+		bsr.w	Sonic_AnglePos
+		rts
+
+.charge:
+		addi.w	#$40,spindash_count(a0)
+		cmpi.w	#$600,spindash_count(a0)
+		bcs.s	.anim
+		move.w	#$600,spindash_count(a0)
+.anim:
+		move.w	spindash_count(a0),obInertia(a0)
+		btst	#status_xflip_bit,obStatus(a0)
+		beq.s	.end
+		neg.w	obInertia(a0)
+		bra.s	.end
+
+; ---------------------------------------------------------------------------
+; Visuell Insta-Shield (spawner en sköldblixt i 6 frames)
+; ---------------------------------------------------------------------------
+Sonic_InstaShield:
+		btst	#2,spindash_flag(a0)	; Redan använd i detta hopp?
+		bne.s	.checktimer
+		tst.b	(v_invinc).w		; Odödlig redan?
+		bne.s	.return
+		tst.b	(v_shield).w		; Har redan vanlig sköld?
+		bne.s	.return
+		btst	#status_in_air_bit,obStatus(a0)
+		beq.s	.return
+		move.b	(v_jpadpress1).w,d0
+		andi.b	#btnABC,d0
+		beq.s	.return
+
+		; Aktivera Insta-Shield + visuell sköld
+		bset	#2,spindash_flag(a0)
+		move.b	#1,(v_shield).w
+		move.b	#id_ShieldItem,(v_shieldobj).w
+		move.w	#6,invtime(a0)		; 6 bildrutors timer
+		move.w	#sfx_Teleport,d0
+		jsr	(QueueSound2).l
+		rts
+
+.checktimer:
+		; Stäng av den visuella skölden när timern räknat ner till 0
+		tst.w	invtime(a0)
+		beq.s	.turnoff
+		subq.w	#1,invtime(a0)
+		bne.s	.return
+.turnoff:
+		clr.b	(v_shield).w
+.return:
+		rts
+
