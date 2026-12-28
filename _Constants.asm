@@ -774,3 +774,6 @@ ArtTile_Credits_Font:		equ $5A0
 
 ; Error Handler
 ArtTile_Error_Handler_Font:	equ $7C0
+; Sonic Abilities
+spindash_flag:	equ $39
+spindash_count:	equ $3A
